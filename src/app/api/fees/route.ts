@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { FeeSchema } from '@/validators';
-import { Decimal } from '@prisma/client/runtime/library';
 
 // GET all fees
 export async function GET(request: NextRequest) {
@@ -50,7 +49,7 @@ export async function POST(request: NextRequest) {
       data: {
         schoolId: body.schoolId || 'default-school',
         studentId: validatedData.studentId,
-        amount: new Decimal(validatedData.amount),
+        amount: Number(validatedData.amount),
         dueDate: new Date(validatedData.dueDate),
         status: validatedData.status,
       },

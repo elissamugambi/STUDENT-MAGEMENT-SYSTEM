@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
         qualification: validatedData.qualification,
         specialization: validatedData.specialization,
         experience: validatedData.experience,
-        salary: new Decimal(validatedData.salary),
+        salary: Number(validatedData.salary),
         joiningDate: new Date(),
         phone: validatedData.phone,
         address: validatedData.address,
@@ -78,6 +78,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-
-// Need to import Decimal for salary field
-import { Decimal } from '@prisma/client/runtime/library';

@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mongodb"
   url      = env("DATABASE_URL")
 }
 
@@ -58,7 +58,7 @@ enum Grade {
 // ==================== USER MANAGEMENT ====================
 
 model User {
-  id            String    @id @default(cuid())
+  id            String    @id @map("_id") @default(cuid())
   email         String    @unique
   name          String
   password      String
@@ -74,14 +74,13 @@ model User {
   teacher       Teacher?
   admin         Admin?
 
-  @@index([email])
   @@index([role])
 }
 
 // ==================== ADMIN MANAGEMENT ====================
 
 model Admin {
-  id        String   @id @default(cuid())
+  id        String   @id @map("_id") @default(cuid())
   userId    String   @unique
   schoolId  String?
   createdAt DateTime @default(now())
@@ -90,14 +89,13 @@ model Admin {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   school    School?  @relation(fields: [schoolId], references: [id])
 
-  @@index([userId])
   @@index([schoolId])
 }
 
 // ==================== SCHOOL MANAGEMENT ====================
 
 model School {
-  id            String   @id @default(cuid())
+  id            String   @id @map("_id") @default(cuid())
   name          String
   email         String   @unique
   phone         String
@@ -122,13 +120,12 @@ model School {
   exams         Exam[]
   fees          Fee[]
 
-  @@index([email])
 }
 
 // ==================== ACADEMIC YEAR ====================
 
 model AcademicYear {
-  id        String   @id @default(cuid())
+  id        String   @id @map("_id") @default(cuid())
   schoolId  String
   year      String   @unique
   startDate DateTime
@@ -141,13 +138,13 @@ model AcademicYear {
   classes  Class[]
 
   @@index([schoolId])
-  @@index([year])
+
 }
 
 // ==================== STUDENT MANAGEMENT ====================
 
 model Student {
-  id               String    @id @default(cuid())
+  id               String    @id @map("_id") @default(cuid())
   userId           String    @unique
   classId          String
   parentId         String?
@@ -174,16 +171,15 @@ model Student {
   assignments  Assignment[]
   enrollments  SubjectEnrollment[]
 
-  @@index([userId])
   @@index([classId])
   @@index([parentId])
-  @@index([admissionNumber])
+
 }
 
 // ==================== PARENT MANAGEMENT ====================
 
 model Parent {
-  id        String    @id @default(cuid())
+  id        String    @id @map("_id") @default(cuid())
   email     String    @unique
   name      String
   phone     String
@@ -193,19 +189,18 @@ model Parent {
 
   students Student[]
 
-  @@index([email])
 }
 
 // ==================== TEACHER MANAGEMENT ====================
 
 model Teacher {
-  id              String   @id @default(cuid())
+  id              String   @id @map("_id") @default(cuid())
   userId          String   @unique
   qualification   String
   specialization  String
   experience      Int
   joiningDate     DateTime
-  salary          Decimal  @db.Decimal(10, 2)
+  salary          Float
   phone           String?
   address         String?
   city            String?
@@ -221,13 +216,12 @@ model Teacher {
   attendance      Attendance[]
   assignments     Assignment[]
 
-  @@index([userId])
 }
 
 // ==================== CLASS MANAGEMENT ====================
 
 model Class {
-  id              String   @id @default(cuid())
+  id              String   @id @map("_id") @default(cuid())
   schoolId        String
   academicYearId  String
   name            String
@@ -256,7 +250,7 @@ model Class {
 // ==================== SUBJECT MANAGEMENT ====================
 
 model Subject {
-  id        String   @id @default(cuid())
+  id        String   @id @map("_id") @default(cuid())
   schoolId  String
   classId   String
   teacherId String
@@ -281,7 +275,7 @@ model Subject {
 // ==================== SUBJECT ENROLLMENT ====================
 
 model SubjectEnrollment {
-  id        String   @id @default(cuid())
+  id        String   @id @map("_id") @default(cuid())
   studentId String
   subjectId String
   createdAt DateTime @default(now())
@@ -298,7 +292,7 @@ model SubjectEnrollment {
 // ==================== CLASS SCHEDULE ====================
 
 model ClassSchedule {
-  id        String   @id @default(cuid())
+  id        String   @id @map("_id") @default(cuid())
   classId   String
   dayOfWeek Int      // 0 = Sunday, 6 = Saturday
   startTime String   // "08:00"
@@ -315,7 +309,7 @@ model ClassSchedule {
 // ==================== ATTENDANCE ====================
 
 model Attendance {
-  id        String             @id @default(cuid())
+  id        String             @id @map("_id") @default(cuid())
   studentId String
   teacherId String
   classId   String?
@@ -337,7 +331,7 @@ model Attendance {
 // ==================== EXAM MANAGEMENT ====================
 
 model Exam {
-  id        String       @id @default(cuid())
+  id        String       @id @map("_id") @default(cuid())
   schoolId  String
   classId   String
   subjectId String
@@ -364,12 +358,12 @@ model Exam {
 // ==================== EXAM RESULTS ====================
 
 model Result {
-  id        String   @id @default(cuid())
+  id        String   @id @map("_id") @default(cuid())
   examId    String
   studentId String
   marks     Int
   grade     Grade
-  gpa       Decimal  @db.Decimal(3, 2)
+  gpa       Float
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -384,10 +378,10 @@ model Result {
 // ==================== FEES MANAGEMENT ====================
 
 model Fee {
-  id            String         @id @default(cuid())
+  id            String         @id @map("_id") @default(cuid())
   schoolId      String
   studentId     String
-  amount        Decimal        @db.Decimal(10, 2)
+  amount        Float
   dueDate       DateTime
   paidDate      DateTime?
   status        PaymentStatus  @default(PENDING)
@@ -407,10 +401,10 @@ model Fee {
 // ==================== NOTICES & COMMUNICATION ====================
 
 model Notice {
-  id         String   @id @default(cuid())
+  id         String   @id @map("_id") @default(cuid())
   schoolId   String
   title      String
-  content    String   @db.Text
+  content    String
   visibility String   @default("PUBLIC") // PUBLIC, INTERNAL, STUDENTS_ONLY
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -423,12 +417,12 @@ model Notice {
 // ==================== ASSIGNMENTS ====================
 
 model Assignment {
-  id          String   @id @default(cuid())
+  id          String   @id @map("_id") @default(cuid())
   classId     String?
   teacherId   String
   studentId   String?
   title       String
-  description String?  @db.Text
+  description String?
   dueDate     DateTime
   fileUrl     String?
   createdAt   DateTime @default(now())

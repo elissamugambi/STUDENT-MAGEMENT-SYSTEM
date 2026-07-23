@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-// Decimal import removed (unused)
 
 export async function GET(
   _request: NextRequest,

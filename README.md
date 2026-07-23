@@ -11,7 +11,7 @@ A modern student management system built with Next.js, TypeScript, Prisma, and T
 
 2. Create `.env.local` in the repository root with these values:
    ```bash
-   DATABASE_URL="postgresql://user:password@localhost:5432/student_management_system"
+   DATABASE_URL="mongodb://user:password@localhost:27017/student_management_system"
    NEXTAUTH_SECRET="your-secret-key-here"
    NEXTAUTH_URL="http://localhost:3000"
 
@@ -24,10 +24,10 @@ A modern student management system built with Next.js, TypeScript, Prisma, and T
    UPLOAD_SECRET="your-uploadthing-secret"
    ```
 
-3. Generate Prisma client and run migrations:
+3. Generate Prisma client and push the schema to MongoDB:
    ```bash
    npx prisma generate
-   npx prisma migrate dev --name init
+   npx prisma db push
    ```
 
 4. Start the development server:
@@ -48,7 +48,7 @@ A modern student management system built with Next.js, TypeScript, Prisma, and T
 - `npm run start` — start production server after build
 - `npm run lint` — run ESLint checks
 - `npm run prisma:generate` — generate Prisma client
-- `npm run prisma:migrate` — apply database migrations
+- `npm run prisma:push` — push Prisma schema to MongoDB
 - `npm run prisma:studio` — open Prisma Studio
 
 ## Default Credentials
@@ -135,7 +135,7 @@ src/
 
 - **Framework**: Next.js 15
 - **UI**: React 18 + Tailwind CSS
-- **Database**: PostgreSQL + Prisma
+- **Database**: MongoDB + Prisma
 - **Forms**: React Hook Form + Zod
 - **State**: Zustand
 - **Icons**: Lucide React

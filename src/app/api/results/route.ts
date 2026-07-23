@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { ResultSchema } from '@/validators';
 import { calculateGPA, calculateGrade } from '@/utils';
-import { Decimal } from '@prisma/client/runtime/library';
 
 // GET results
 export async function GET(request: NextRequest) {
@@ -80,7 +79,7 @@ export async function POST(request: NextRequest) {
         studentId: validatedData.studentId,
         marks: validatedData.marks,
         grade,
-        gpa: new Decimal(gpa),
+        gpa: gpa,
       },
       include: {
         exam: true,

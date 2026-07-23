@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { ExamSchema } from '@/validators';
-// Decimal import removed (unused)
 
 // GET all exams
 export async function GET(_request: NextRequest) {

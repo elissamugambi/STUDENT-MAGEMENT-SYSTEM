@@ -2,7 +2,6 @@
 
 import { db } from '@/lib/db';
 import { hashPassword } from '@/lib/auth';
-import { Decimal } from '@prisma/client/runtime/library';
 
 /**
  * Server action to create a new teacher
@@ -25,7 +24,7 @@ export async function createTeacher(data: any) {
         qualification: data.qualification,
         specialization: data.specialization,
         experience: data.experience,
-        salary: new Decimal(data.salary),
+        salary: Number(data.salary),
         joiningDate: new Date(data.joiningDate),
         phone: data.phone,
         address: data.address,
@@ -52,7 +51,7 @@ export async function updateTeacher(id: string, data: any) {
       where: { id },
       data: {
         ...data,
-        salary: data.salary ? new Decimal(data.salary) : undefined,
+        salary: data.salary ? Number(data.salary) : undefined,
         user: {
           update: {
             name: data.name,

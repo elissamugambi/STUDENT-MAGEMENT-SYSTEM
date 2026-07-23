@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { Decimal } from '@prisma/client/runtime/library';
 
 export async function GET(
   _request: NextRequest,
@@ -49,7 +48,7 @@ export async function PUT(
 
     const updateData: any = { ...body };
     if (body.amount) {
-      updateData.amount = new Decimal(body.amount);
+      updateData.amount = Number(body.amount);
     }
     if (body.paidDate) {
       updateData.paidDate = new Date(body.paidDate);
