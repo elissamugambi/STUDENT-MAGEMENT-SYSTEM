@@ -1,11 +1,18 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db';
+import { getUserFromRequest } from '@/lib/requireAuth';
+import { TeacherUpdateSchema } from '@/validators';
+import { errorResponse, successResponse, zodErrorResponse } from '@/lib/api-response';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await getUserFromRequest(request);
+    if (!user) return errorResponse('Unauthorized', 401);
+
     const { id } = await params;
     const teacher = await db.teacher.findUnique({
       where: { id },
@@ -17,22 +24,13 @@ export async function GET(
     });
 
     if (!teacher) {
-      return NextResponse.json(
-        { message: 'Teacher not found' },
-        { status: 404 }
-      );
+      return errorResponse('Teacher not found', 404);
     }
 
-    return NextResponse.json({
-      success: true,
-      data: teacher,
-    });
+    return successResponse(teacher);
   } catch (error) {
     console.error('Get teacher error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+    return errorResponse('Internal server error', 500);
   }
 }
 
@@ -41,49 +39,79 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const body = await request.json();
+    const user = await getUserFromRequest(request);
+    if (!user) return errorResponse('Unauthorized', 401);
+    if (user.role !== 'SCHOOL_ADMIN' && user.role !== 'SUPER_ADMIN') {
+      return errorResponse('Forbidden', 403);
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid JSON payload', 400);
+    }
+
+    const validatedData = TeacherUpdateSchema.parse(body);
     const { id } = await params;
 
     const teacher = await db.teacher.update({
       where: { id },
-      data: body,
+      data: {
+        qualification: validatedData.qualification,
+        specialization: validatedData.specialization,
+        experience: validatedData.experience,
+        salary: validatedData.salary !== undefined ? Number(validatedData.salary) : undefined,
+        phone: validatedData.phone,
+        address: validatedData.address,
+        user:
+          validatedData.name || validatedData.email
+            ? {
+                update: {
+                  name: validatedData.name,
+                  email: validatedData.email,
+                },
+              }
+            : undefined,
+      },
       include: {
         user: true,
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: teacher,
-    });
+    return successResponse(teacher);
   } catch (error) {
     console.error('Update teacher error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+
+    if (error instanceof z.ZodError) {
+      return zodErrorResponse(error);
+    }
+
+    if (error instanceof Error) {
+      return errorResponse(error.message, 400);
+    }
+
+    return errorResponse('Unable to update teacher', 500);
   }
 }
 
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { id } = await params;
-    await db.teacher.delete({
-      where: { id },
-    });
+    const user = await getUserFromRequest(request);
+    if (!user) return errorResponse('Unauthorized', 401);
+    if (user.role !== 'SCHOOL_ADMIN' && user.role !== 'SUPER_ADMIN') {
+      return errorResponse('Forbidden', 403);
+    }
 
-    return NextResponse.json({
-      success: true,
-      message: 'Teacher deleted successfully',
-    });
+    const { id } = await params;
+    await db.teacher.delete({ where: { id } });
+
+    return successResponse({ id }, 'Teacher deleted successfully');
   } catch (error) {
     console.error('Delete teacher error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+    return errorResponse('Internal server error', 500);
   }
 }

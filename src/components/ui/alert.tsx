@@ -5,10 +5,11 @@ interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
   type?: 'info' | 'success' | 'warning' | 'error';
   title?: string;
   description?: string;
+  compact?: boolean;
 }
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
-  ({ className, type = 'info', title, description, children, ...props }, ref) => {
+  ({ className, type = 'info', title, description, compact = false, children, ...props }, ref) => {
     const typeStyles = {
       info: 'bg-primary-50 dark:bg-primary-950 border-primary-200 dark:border-primary-800 text-primary-900 dark:text-primary-200',
       success: 'bg-accent-50 dark:bg-accent-950 border-accent-200 dark:border-accent-800 text-accent-900 dark:text-accent-200',
@@ -20,7 +21,8 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
       <div
         ref={ref}
         className={cn(
-          'border rounded-lg p-4',
+          'border rounded-xl',
+          compact ? 'p-3' : 'p-4',
           typeStyles[type],
           className
         )}

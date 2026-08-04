@@ -32,24 +32,33 @@ export const TeacherSchema = z.object({
   name: z.string().min(2),
   email: z.string().email(),
   phone: z.string().optional(),
-  qualification: z.string(),
-  specialization: z.string(),
-  experience: z.number().min(0),
-  salary: z.number().min(0),
+  qualification: z.string().min(1),
+  specialization: z.string().min(1),
+  experience: z.preprocess((value) => {
+    if (typeof value === 'string' && value.trim() !== '') return Number(value);
+    return value;
+  }, z.number().min(0)),
+  salary: z.preprocess((value) => {
+    if (typeof value === 'string' && value.trim() !== '') return Number(value);
+    return value;
+  }, z.number().min(0)),
   address: z.string().optional(),
 });
 
+export const TeacherUpdateSchema = TeacherSchema.partial();
+
 export const ClassSchema = z.object({
-  name: z.string().min(1),
-  section: z.string(),
-  gradeLevel: z.number(),
-  teacherId: z.string(),
-  capacity: z.number().min(1),
+  name: z.string().min(1, 'Class name is required'),
+  section: z.string().min(1, 'Section is required'),
+  gradeLevel: z.number().int().min(1, 'Grade level must be at least 1'),
+  teacherId: z.string().min(1, 'Teacher is required'),
+  capacity: z.number().int().min(1, 'Capacity must be at least 1'),
   roomNumber: z.string().optional(),
 });
 
 export const AttendanceSchema = z.object({
   studentId: z.string(),
+  teacherId: z.string(),
   status: z.enum(['PRESENT', 'ABSENT', 'LATE', 'EXCUSED']),
   remark: z.string().optional(),
   date: z.string(),
@@ -58,10 +67,17 @@ export const AttendanceSchema = z.object({
 export const ExamSchema = z.object({
   title: z.string().min(1),
   code: z.string(),
-  subjectId: z.string(),
+  classId: z.string().min(1),
+  subjectId: z.string().min(1),
   examDate: z.string(),
-  duration: z.number().min(1),
-  totalMarks: z.number().min(1),
+  duration: z.preprocess((value) => {
+    if (typeof value === 'string' && value.trim() !== '') return Number(value);
+    return value;
+  }, z.number().min(1)),
+  totalMarks: z.preprocess((value) => {
+    if (typeof value === 'string' && value.trim() !== '') return Number(value);
+    return value;
+  }, z.number().min(1)),
 });
 
 export const ResultSchema = z.object({
@@ -73,7 +89,10 @@ export const ResultSchema = z.object({
 
 export const FeeSchema = z.object({
   studentId: z.string(),
-  amount: z.number().min(0),
+  amount: z.preprocess((value) => {
+    if (typeof value === 'string' && value.trim() !== '') return Number(value);
+    return value;
+  }, z.number().min(0)),
   dueDate: z.string(),
   status: z.enum(['PENDING', 'PAID', 'PARTIAL', 'OVERDUE']),
 });

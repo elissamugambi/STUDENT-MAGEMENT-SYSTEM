@@ -5,63 +5,49 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Menu, X, LogOut, User } from 'lucide-react';
+import { useAuthStore } from '@/store';
 
-const sidebarLinks = [
-  {
-    title: 'Dashboard',
-    href: '/admin-dashboard',
-    icon: '📊',
-  },
-  {
-    title: 'Students',
-    href: '/admin-dashboard/students',
-    icon: '👨‍🎓',
-  },
-  {
-    title: 'Teachers',
-    href: '/admin-dashboard/teachers',
-    icon: '👨‍🏫',
-  },
-  {
-    title: 'Classes',
-    href: '/admin-dashboard/classes',
-    icon: '🏫',
-  },
-  {
-    title: 'Attendance',
-    href: '/admin-dashboard/attendance',
-    icon: '📋',
-  },
-  {
-    title: 'Exams',
-    href: '/admin-dashboard/exams',
-    icon: '📝',
-  },
-  {
-    title: 'Fees',
-    href: '/admin-dashboard/fees',
-    icon: '💰',
-  },
-  {
-    title: 'Reports',
-    href: '/admin-dashboard/reports',
-    icon: '📈',
-  },
+const adminLinks = [
+  { title: 'Dashboard', href: '/admin-dashboard', icon: '📊' },
+  { title: 'Students', href: '/admin-dashboard/students', icon: '👨‍🎓' },
+  { title: 'Teachers', href: '/admin-dashboard/teachers', icon: '👨‍🏫' },
+  { title: 'Classes', href: '/admin-dashboard/classes', icon: '🏫' },
+  { title: 'Attendance', href: '/admin-dashboard/attendance', icon: '📋' },
+  { title: 'Exams', href: '/admin-dashboard/exams', icon: '📝' },
+  { title: 'Fees', href: '/admin-dashboard/fees', icon: '💰' },
+  { title: 'Notices', href: '/admin-dashboard/notices', icon: '📢' },
+  { title: 'Reports', href: '/admin-dashboard/reports', icon: '📈' },
+];
+
+const studentLinks = [
+  { title: 'Dashboard', href: '/student-dashboard', icon: '🎓' },
 ];
 
 export function Sidebar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+  const logout = useAuthStore((state) => state.logout);
+  const authUser = useAuthStore((state) => state.user);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const isStudentRoute = pathname?.startsWith('/student-dashboard');
+  const links = isStudentRoute
+    ? studentLinks
+    : authUser?.role === 'TEACHER'
+    ? adminLinks.filter((link) => link.title !== 'Teachers')
+    : adminLinks;
 
   const handleLogout = async () => {
+    setIsLoggingOut(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('userRole');
-      router.push('/auth/login');
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
     } catch (error) {
       console.error('Logout failed:', error);
+    } finally {
+      logout();
+      router.push('/auth/login');
+      setIsLoggingOut(false);
     }
   };
 
@@ -94,7 +80,7 @@ export function Sidebar() {
         </div>
 
         <nav className="p-3 space-y-1 overflow-y-auto h-[calc(100vh-140px)]">
-          {sidebarLinks.map((link) => (
+          {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -120,9 +106,10 @@ export function Sidebar() {
             variant="danger"
             className="w-full justify-start"
             onClick={handleLogout}
+            disabled={isLoggingOut}
           >
             <LogOut size={18} className="mr-3" />
-            <span className="text-sm font-medium">Logout</span>
+            <span className="text-sm font-medium">{isLoggingOut ? 'Signing out…' : 'Logout'}</span>
           </Button>
         </div>
       </aside>

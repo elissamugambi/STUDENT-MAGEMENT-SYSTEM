@@ -35,6 +35,11 @@ A modern student management system built with Next.js, TypeScript, Prisma, and T
    npm run dev
    ```
 
+   If you want to lock the app to port `3000`, start the server explicitly with:
+   ```bash
+   npm run dev:3000
+   ```
+
 5. Open the app in the browser:
    ```bash
    http://localhost:3000
@@ -50,6 +55,24 @@ A modern student management system built with Next.js, TypeScript, Prisma, and T
 - `npm run prisma:generate` — generate Prisma client
 - `npm run prisma:push` — push Prisma schema to MongoDB
 - `npm run prisma:studio` — open Prisma Studio
+
+## Docker / Container Run
+
+### Run with Docker Compose
+```bash
+docker compose up --build
+```
+
+Then open:
+```text
+http://localhost:3000
+```
+
+### Build the image manually
+```bash
+docker build -t student-management-system .
+docker run -p 3000:3000 student-management-system
+```
 
 ## Default Credentials
 
@@ -144,6 +167,8 @@ src/
 
 ## Notes
 
-- If port `3000` is occupied, Next.js will choose the next available port.
+- If port `3000` is occupied, Next.js may choose the next available port by default.
+- To keep the app on `3000`, use `npm run dev:3000` and stop any other process using port `3000` first.
+- If localhost refuses to connect, verify the server startup output and try the correct port.
 - Run `npm run build` before deploying.
 - Keep `.env.local` private and do not commit it.

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db';
 import { AttendanceSchema } from '@/validators';
+import { errorResponse, successResponse, zodErrorResponse } from '@/lib/api-response';
 
 // GET attendance records
 export async function GET(request: NextRequest) {
@@ -38,10 +40,7 @@ export async function GET(request: NextRequest) {
       orderBy: { date: 'desc' },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: attendance,
-    });
+    return successResponse(attendance);
   } catch (error) {
     console.error('Get attendance error:', error);
     return NextResponse.json(
@@ -54,13 +53,19 @@ export async function GET(request: NextRequest) {
 // CREATE attendance record
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid JSON payload', 400);
+    }
+
     const validatedData = AttendanceSchema.parse(body);
 
     const attendance = await db.attendance.create({
       data: {
         studentId: validatedData.studentId,
-        teacherId: body.teacherId,
+        teacherId: validatedData.teacherId,
         date: new Date(validatedData.date),
         status: validatedData.status,
         remark: validatedData.remark,
@@ -71,18 +76,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: attendance,
-      },
-      { status: 201 }
-    );
+    return successResponse(attendance, 'Attendance record created successfully', 201);
   } catch (error) {
     console.error('Create attendance error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+
+    if (error instanceof z.ZodError) {
+      return zodErrorResponse(error);
+    }
+
+    if (error instanceof Error) {
+      return errorResponse(error.message, 400);
+    }
+
+    return errorResponse('Unable to create attendance record', 500);
   }
 }

@@ -1,0 +1,7 @@
+node_modules
+.next
+.git
+README.md
+USAGE_GUIDE.md
+.vscode
+npm-debug.log

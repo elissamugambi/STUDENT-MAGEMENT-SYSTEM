@@ -9,6 +9,7 @@ export async function POST(_request: NextRequest) {
     });
 
     // Clear any auth cookies if using them
+    response.cookies.delete('auth');
     response.cookies.delete('authToken');
 
     return response;

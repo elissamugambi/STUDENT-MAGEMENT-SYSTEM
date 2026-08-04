@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, BookOpen, Users } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, CalendarCheck2, ReceiptText, ShieldCheck, Sparkles, Users } from 'lucide-react';
 
 export default function Home() {
   return (
@@ -85,6 +85,55 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <section className="border-t border-white/10 bg-slate-950/80">
+        <div className="mx-auto max-w-7xl px-6 py-20 lg:px-8">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.24em] text-primary-300">Why schools love it</p>
+              <h2 className="mt-3 text-3xl font-semibold text-white">Everything your team needs, without the clutter.</h2>
+            </div>
+            <p className="max-w-2xl text-sm leading-7 text-slate-400">
+              From daily attendance to fee collection and results review, EduHub keeps each workflow simple and visible for admins, teachers, and students.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            {[
+              { icon: CalendarCheck2, title: 'Attendance in real time', text: 'Capture daily presence and spot trends instantly with clear summaries.' },
+              { icon: BookOpen, title: 'Exams & results', text: 'Schedule exams, record marks, and review performance in one place.' },
+              { icon: ReceiptText, title: 'Fee tracking', text: 'Monitor dues, receipts, and outstanding balances without spreadsheets.' },
+              { icon: ShieldCheck, title: 'Secure access', text: 'Role-based navigation keeps every part of the system organized and safe.' },
+            ].map((feature) => {
+              const Icon = feature.icon;
+              return (
+                <div key={feature.title} className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-[0_20px_60px_rgba(15,23,42,0.35)]">
+                  <div className="inline-flex rounded-2xl bg-primary-500/10 p-3 text-primary-300">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold text-white">{feature.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-400">{feature.text}</p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-white/10 bg-slate-950/70">
+        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-6 text-sm text-slate-400 md:flex-row md:items-center md:justify-between lg:px-8">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary-300" />
+            EduHub is crafted for modern school operations.
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1">
+              <BarChart3 className="h-4 w-4 text-primary-300" />
+              Live dashboard analytics
+            </span>
+          </div>
+        </div>
+      </footer>
     </main>
   );
 }

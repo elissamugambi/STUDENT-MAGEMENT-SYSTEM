@@ -1,6 +1,22 @@
 import { hash, compare } from 'bcryptjs';
+import { createHmac, timingSafeEqual } from 'crypto';
+import { UserRole } from '@/types';
 
 const SALT_ROUNDS = 10;
+const AUTH_SECRET = process.env.NEXTAUTH_SECRET || 'super-secret-key-change-this-in-production';
+
+export interface AuthTokenPayload {
+  userId: string;
+  email: string;
+  role: UserRole;
+  iat: number;
+  exp: number;
+}
+
+export function normalizeAuthToken(token?: string | null): string {
+  if (!token) return '';
+  return token.startsWith('Bearer ') ? token.slice(7).trim() : token.trim();
+}
 
 /**
  * Hashes a password using bcryptjs
@@ -12,20 +28,60 @@ export async function hashPassword(password: string): Promise<string> {
 /**
  * Compares a plain password with its hash
  */
-export async function comparePassword(password: string, hash: string): Promise<boolean> {
-  return compare(password, hash);
+export async function comparePassword(password: string, hashedPassword: string): Promise<boolean> {
+  return compare(password, hashedPassword);
 }
 
 /**
- * Generates a secure random token
+ * Creates a signed auth token that expires after the given number of seconds.
  */
-export function generateToken(length: number = 32): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let token = '';
-  for (let i = 0; i < length; i++) {
-    token += chars.charAt(Math.floor(Math.random() * chars.length));
+export function createAuthToken(
+  payload: Omit<AuthTokenPayload, 'iat' | 'exp'>,
+  expiresInSeconds = 60 * 60 * 24 * 7
+): string {
+  const now = Math.floor(Date.now() / 1000);
+  const tokenPayload: AuthTokenPayload = {
+    ...payload,
+    iat: now,
+    exp: now + expiresInSeconds,
+  };
+
+  const payloadString = JSON.stringify(tokenPayload);
+  const payloadBase64 = Buffer.from(payloadString).toString('base64url');
+  const signature = createHmac('sha256', AUTH_SECRET).update(payloadBase64).digest('base64url');
+
+  return `${payloadBase64}.${signature}`;
+}
+
+/**
+ * Verifies a signed auth token and returns the decoded payload.
+ */
+export function verifyAuthToken(token: string): AuthTokenPayload {
+  const [payloadBase64, signature] = token.split('.');
+
+  if (!payloadBase64 || !signature) {
+    throw new Error('Invalid token format');
   }
-  return token;
+
+  const expectedSignature = createHmac('sha256', AUTH_SECRET)
+    .update(payloadBase64)
+    .digest('base64url');
+
+  const signatureBuffer = Buffer.from(signature, 'base64url');
+  const expectedBuffer = Buffer.from(expectedSignature, 'base64url');
+
+  if (signatureBuffer.length !== expectedBuffer.length || !timingSafeEqual(signatureBuffer, expectedBuffer)) {
+    throw new Error('Invalid token signature');
+  }
+
+  const payloadJson = Buffer.from(payloadBase64, 'base64url').toString('utf8');
+  const payload = JSON.parse(payloadJson) as AuthTokenPayload;
+
+  if (payload.exp < Math.floor(Date.now() / 1000)) {
+    throw new Error('Token expired');
+  }
+
+  return payload;
 }
 
 /**

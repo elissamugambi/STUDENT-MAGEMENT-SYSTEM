@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db';
 import { ResultSchema } from '@/validators';
 import { calculateGPA, calculateGrade } from '@/utils';
+import { errorResponse, successResponse, zodErrorResponse } from '@/lib/api-response';
 
 // GET results
 export async function GET(request: NextRequest) {
@@ -31,10 +33,7 @@ export async function GET(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: results,
-    });
+    return successResponse(results);
   } catch (error) {
     console.error('Get results error:', error);
     return NextResponse.json(
@@ -47,7 +46,13 @@ export async function GET(request: NextRequest) {
 // CREATE result
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid JSON payload', 400);
+    }
+
     const validatedData = ResultSchema.parse(body);
 
     // Get exam to find total marks
@@ -56,18 +61,12 @@ export async function POST(request: NextRequest) {
     });
 
     if (!exam) {
-      return NextResponse.json(
-        { message: 'Exam not found' },
-        { status: 404 }
-      );
+      return errorResponse('Exam not found', 404);
     }
 
     // Validate marks
     if (validatedData.marks > exam.totalMarks) {
-      return NextResponse.json(
-        { message: `Marks cannot exceed total marks (${exam.totalMarks})` },
-        { status: 400 }
-      );
+      return errorResponse(`Marks cannot exceed total marks (${exam.totalMarks})`, 400);
     }
 
     const grade = calculateGrade(validatedData.marks, exam.totalMarks);
@@ -87,18 +86,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: result,
-      },
-      { status: 201 }
-    );
+    return successResponse(result, 'Result created successfully', 201);
   } catch (error) {
     console.error('Create result error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+
+    if (error instanceof z.ZodError) {
+      return zodErrorResponse(error);
+    }
+
+    if (error instanceof Error) {
+      return errorResponse(error.message, 400);
+    }
+
+    return errorResponse('Unable to create result', 500);
   }
 }

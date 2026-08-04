@@ -1,7 +1,4 @@
-'use client';
-
 import { Card, CardContent } from '@/components/ui/card';
-import { AlertCircle, Home } from 'lucide-react';
 import Link from 'next/link';
 
 export default function NotFound() {
@@ -25,7 +22,11 @@ export default function NotFound() {
         <Card className="bg-white/10 backdrop-blur-xl border-white/20 w-full max-w-md mx-auto mb-8 overflow-hidden">
           <CardContent className="p-6">
             <div className="flex items-start gap-4 mb-6">
-              <AlertCircle size={24} className="text-warning-400 flex-shrink-0 mt-1" />
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-warning-400 flex-shrink-0 mt-1">
+                <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" />
+                <path d="M12 7v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <path d="M12 17h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
               <div className="text-left">
                 <p className="text-white font-semibold mb-2">Need help?</p>
                 <p className="text-slate-300 text-sm">
@@ -38,7 +39,10 @@ export default function NotFound() {
               href="/"
               className="inline-flex items-center gap-2 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white font-semibold py-2 px-6 rounded-lg transition-all w-full justify-center"
             >
-              <Home size={18} />
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M3 11.5L12 4l9 7.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M9 21V12h6v9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
               Back to Home
             </Link>
           </CardContent>

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { z } from 'zod';
+import { db, ensureDefaultSchoolAndAcademicYear } from '@/lib/db';
 import { FeeSchema } from '@/validators';
+import { errorResponse, successResponse, zodErrorResponse } from '@/lib/api-response';
 
 // GET all fees
 export async function GET(request: NextRequest) {
@@ -26,10 +28,7 @@ export async function GET(request: NextRequest) {
       orderBy: { dueDate: 'asc' },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: fees,
-    });
+    return successResponse(fees);
   } catch (error) {
     console.error('Get fees error:', error);
     return NextResponse.json(
@@ -42,34 +41,52 @@ export async function GET(request: NextRequest) {
 // CREATE fee
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid JSON payload', 400);
+    }
+
     const validatedData = FeeSchema.parse(body);
+
+    const { school } = await ensureDefaultSchoolAndAcademicYear();
+
+    const studentExists = await db.student.findUnique({ where: { id: validatedData.studentId } });
+    if (!studentExists) {
+      return errorResponse('Invalid student selected', 400);
+    }
 
     const fee = await db.fee.create({
       data: {
-        schoolId: body.schoolId || 'default-school',
+        schoolId: school.id,
         studentId: validatedData.studentId,
-        amount: Number(validatedData.amount),
+        amount: validatedData.amount,
         dueDate: new Date(validatedData.dueDate),
         status: validatedData.status,
       },
       include: {
-        student: true,
+        student: {
+          include: {
+            user: true,
+            class: true,
+          },
+        },
       },
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: fee,
-      },
-      { status: 201 }
-    );
+    return successResponse(fee, 'Fee record created successfully', 201);
   } catch (error) {
     console.error('Create fee error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+
+    if (error instanceof z.ZodError) {
+      return zodErrorResponse(error);
+    }
+
+    if (error instanceof Error) {
+      return errorResponse(error.message, 400);
+    }
+
+    return errorResponse('Unable to create fee record', 500);
   }
 }

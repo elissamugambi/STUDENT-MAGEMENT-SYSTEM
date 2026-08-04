@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import { z } from 'zod';
+import { db, ensureDefaultSchoolAndAcademicYear } from '@/lib/db';
 import { ClassSchema } from '@/validators';
+import { errorResponse, successResponse, zodErrorResponse } from '@/lib/api-response';
 
 // GET all classes
 export async function GET(_request: NextRequest) {
@@ -18,10 +20,7 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: classes,
-    });
+    return successResponse(classes);
   } catch (error) {
     console.error('Get classes error:', error);
     return NextResponse.json(
@@ -34,13 +33,21 @@ export async function GET(_request: NextRequest) {
 // CREATE a new class
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid JSON payload', 400);
+    }
+
     const validatedData = ClassSchema.parse(body);
+
+    const { school, academicYear } = await ensureDefaultSchoolAndAcademicYear();
 
     const classRecord = await db.class.create({
       data: {
-        schoolId: 'default-school', // Should be dynamically set
-        academicYearId: 'default-year', // Should be dynamically set
+        schoolId: school.id,
+        academicYearId: academicYear.id,
         name: validatedData.name,
         section: validatedData.section,
         gradeLevel: validatedData.gradeLevel,
@@ -54,18 +61,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: classRecord,
-      },
-      { status: 201 }
-    );
+    return successResponse(classRecord, 'Class created successfully', 201);
   } catch (error) {
     console.error('Create class error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+
+    if (error instanceof z.ZodError) {
+      return zodErrorResponse(error);
+    }
+
+    if (error instanceof Error) {
+      return errorResponse(error.message, 400);
+    }
+
+    return errorResponse('Unable to create class', 500);
   }
 }

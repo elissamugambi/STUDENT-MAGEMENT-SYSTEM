@@ -22,7 +22,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           className={cn(
             'w-full px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-lg',
             'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-50',
-            'placeholder-slate-500 dark:placeholder-slate-400',
+            'placeholder-slate-600 dark:placeholder-slate-400',
             'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
             'disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50',
             'transition-colors resize-vertical',

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import { UserRole } from '@/types';
 
 interface AuthState {
@@ -16,38 +17,44 @@ interface AuthState {
   setUser: (user: AuthState['user']) => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  token: null,
-  isAuthenticated: false,
-
-  login: (token: string, user: AuthState['user']) => {
-    set({
-      token,
-      user,
-      isAuthenticated: true,
-    });
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('authToken', token);
-    }
-  },
-
-  logout: () => {
-    set({
-      token: null,
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set) => ({
       user: null,
+      token: null,
       isAuthenticated: false,
-    });
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('userRole');
-    }
-  },
 
-  setUser: (user: AuthState['user']) => {
-    set({ user });
-  },
-}));
+      login: (token: string, user: AuthState['user']) => {
+        set({
+          token,
+          user,
+          isAuthenticated: true,
+        });
+      },
+
+      logout: () => {
+        set({
+          token: null,
+          user: null,
+          isAuthenticated: false,
+        });
+      },
+
+      setUser: (user: AuthState['user']) => {
+        set({ user, isAuthenticated: Boolean(user) });
+      },
+    }),
+    {
+      name: 'eduhub-auth',
+      storage: createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : undefined as never)),
+      partialize: (state) => ({
+        token: state.token,
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }),
+    }
+  )
+);
 
 /**
  * Dashboard state management

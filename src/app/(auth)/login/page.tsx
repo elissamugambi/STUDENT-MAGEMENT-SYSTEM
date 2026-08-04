@@ -9,11 +9,15 @@ import { LoginSchema, type LoginFormInputs } from '@/validators';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useAuthStore } from '@/store';
 
 export default function LoginPage() {
   const router = useRouter();
+  const login = useAuthStore((state) => state.login);
   const [isLoading, setIsLoading] = useState(false);
+  const [isSeeding, setIsSeeding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [seedMessage, setSeedMessage] = useState<string | null>(null);
 
   const {
     register,
@@ -26,6 +30,7 @@ export default function LoginPage() {
   const onSubmit = async (data: LoginFormInputs) => {
     setIsLoading(true);
     setError(null);
+    setSeedMessage(null);
 
     try {
       const response = await fetch('/api/auth/login', {
@@ -40,16 +45,36 @@ export default function LoginPage() {
       }
 
       const result = await response.json();
-      localStorage.setItem('authToken', result.token);
-      localStorage.setItem('userRole', result.user.role);
-
-      // Redirect based on role
-      const dashboardUrl = result.user.role === 'STUDENT' ? '/student-dashboard' : '/admin-dashboard';
+      login(result.token, result.user);
+      const dashboardUrl = result.user?.role === 'STUDENT' ? '/student-dashboard' : '/admin-dashboard';
       router.push(dashboardUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleSeedDemoData = async () => {
+    setIsSeeding(true);
+    setError(null);
+    setSeedMessage(null);
+
+    try {
+      const response = await fetch('/api/health/seed', {
+        method: 'POST',
+      });
+
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Failed to load demo data');
+      }
+
+      setSeedMessage(result.message || 'Demo data loaded successfully.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load demo data');
+    } finally {
+      setIsSeeding(false);
     }
   };
 
@@ -74,7 +99,7 @@ export default function LoginPage() {
             <Input
               label="Email Address"
               type="email"
-              placeholder="you@example.com"
+              aria-label="Email"
               {...register('email')}
               error={errors.email?.message}
             />
@@ -82,14 +107,14 @@ export default function LoginPage() {
             <Input
               label="Password"
               type="password"
-              placeholder="••••••••"
+              aria-label="Password"
               {...register('password')}
               error={errors.password?.message}
             />
 
             <Button
               type="submit"
-              className="w-full"
+              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
               isLoading={isLoading}
             >
               Sign In
@@ -97,15 +122,28 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 space-y-3 text-sm">
+            <div className="rounded-lg border border-dashed border-primary-300 bg-primary-50/70 p-3 text-primary-700 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300">
+              <p className="font-medium">First time here?</p>
+              <p className="mt-1 text-sm">Load the built-in demo school data to explore the dashboard quickly.</p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="mt-3 w-full"
+                onClick={handleSeedDemoData}
+                isLoading={isSeeding}
+              >
+                Load demo data
+              </Button>
+              {seedMessage ? <p className="mt-2 text-xs text-primary-700 dark:text-primary-300">{seedMessage}</p> : null}
+            </div>
+            <div className="rounded-lg border border-primary-200 bg-primary-50/70 p-3 text-center text-primary-700 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300">
+              Demo access: admin@example.com / admin123
+            </div>
             <p className="text-center text-slate-600 dark:text-slate-400">
               Don&apos;t have an account?{' '}
               <Link href="/auth/register" className="font-semibold text-primary-600 hover:text-primary-700">
                 Sign up
-              </Link>
-            </p>
-            <p className="text-center">
-              <Link href="/auth/forgot-password" className="text-primary-600 hover:text-primary-700 font-semibold">
-                Forgot password?
               </Link>
             </p>
           </div>

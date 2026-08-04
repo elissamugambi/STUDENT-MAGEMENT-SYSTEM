@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { db } from '@/lib/db';
 import { StudentSchema } from '@/validators';
+import { getUserFromRequest } from '@/lib/requireAuth';
+import { hashPassword } from '@/lib/auth';
+import { randomBytes } from 'crypto';
+import { errorResponse, successResponse, zodErrorResponse } from '@/lib/api-response';
 
 // GET all students
-export async function GET(_request: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
+    const user = await getUserFromRequest(request);
+    if (!user) {
+      return errorResponse('Unauthorized', 401);
+    }
+
     const students = await db.student.findMany({
       include: {
         user: {
@@ -19,10 +29,7 @@ export async function GET(_request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
-      success: true,
-      data: students,
-    });
+    return successResponse(students);
   } catch (error) {
     console.error('Get students error:', error);
     return NextResponse.json(
@@ -35,14 +42,31 @@ export async function GET(_request: NextRequest) {
 // CREATE a new student
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const user = await getUserFromRequest(request);
+    if (!user) return errorResponse('Unauthorized', 401);
+    // Only allow school admins or super admins to create students
+    if (user.role !== 'SCHOOL_ADMIN' && user.role !== 'SUPER_ADMIN') {
+      return errorResponse('Forbidden', 403);
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse('Invalid JSON payload', 400);
+    }
+
     const validatedData = StudentSchema.parse(body);
 
-    const user = await db.user.create({
+    // generate a temporary password and hash it
+    const tempPassword = randomBytes(8).toString('hex');
+    const hashed = await hashPassword(tempPassword);
+
+    const createdUser = await db.user.create({
       data: {
         email: validatedData.email,
         name: validatedData.name,
-        password: 'temp-password', // Should be hashed and changed by user
+        password: hashed,
         role: 'STUDENT',
         isActive: true,
       },
@@ -50,7 +74,7 @@ export async function POST(request: NextRequest) {
 
     const student = await db.student.create({
       data: {
-        userId: user.id,
+        userId: createdUser.id,
         classId: validatedData.classId,
         admissionNumber: validatedData.admissionNumber,
         admissionDate: new Date(),
@@ -65,18 +89,18 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json(
-      {
-        success: true,
-        data: student,
-      },
-      { status: 201 }
-    );
+    return successResponse(student, process.env.NODE_ENV !== 'production' ? `Student created successfully. Temporary password: ${tempPassword}` : 'Student created successfully', 201);
   } catch (error) {
     console.error('Create student error:', error);
-    return NextResponse.json(
-      { message: 'Internal server error' },
-      { status: 500 }
-    );
+
+    if (error instanceof z.ZodError) {
+      return zodErrorResponse(error);
+    }
+
+    if (error instanceof Error) {
+      return errorResponse(error.message, 400);
+    }
+
+    return errorResponse('Unable to create student', 500);
   }
 }
