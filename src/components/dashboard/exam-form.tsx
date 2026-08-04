@@ -22,6 +22,7 @@ interface ExamFormProps {
 const defaultValues: ExamFormInputs = {
   title: '',
   code: '',
+  classId: '',
   subjectId: '',
   examDate: '',
   duration: 60,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { TeacherSchema } from '@/validators';
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
         },
       });
     } catch (error: unknown) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
         const target = error.meta?.target;
         const field = Array.isArray(target) ? String(target[0]) : 'email';
         return errorResponse(`A user already exists with this ${field}.`, 409, [
@@ -130,7 +130,7 @@ export async function POST(request: NextRequest) {
       return zodErrorResponse(error);
     }
 
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
       const target = error.meta?.target;
       const field = Array.isArray(target) ? String(target[0]) : 'record';
       return errorResponse(`A record with this ${field} already exists.`, 409, [

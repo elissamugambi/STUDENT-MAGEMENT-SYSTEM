@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       orderBy: { date: 'desc' },
     });
 
-    const presentDays = attendanceRecords.filter((record) => record.status === 'PRESENT').length;
+    const presentDays = attendanceRecords.filter((record: { status: string }) => record.status === 'PRESENT').length;
     const totalDays = attendanceRecords.length || 1;
     const attendancePercentage = (presentDays / totalDays) * 100;
 

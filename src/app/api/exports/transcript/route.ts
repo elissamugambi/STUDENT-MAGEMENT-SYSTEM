@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
       fatherName: 'N/A',
       motherName: 'N/A',
       dateOfBirth: studentRecord.dateOfBirth.toISOString().split('T')[0],
-      exams: results.map((result) => ({
+      exams: results.map((result: { exam?: { title?: string | null; subjectId?: string | null; totalMarks?: number | null }; marks?: number | string | null; grade?: string | null }) => ({
         examName: result.exam?.title || 'Exam',
         subject: result.exam?.subjectId || 'Subject',
         marks: Number(result.marks),

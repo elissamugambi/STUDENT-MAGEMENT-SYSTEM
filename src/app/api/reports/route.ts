@@ -20,8 +20,8 @@ export async function GET(request: NextRequest) {
     ]);
 
     const fees = await db.fee.findMany({ select: { amount: true, status: true } });
-    const totalCollected = fees.filter((fee) => fee.status === 'PAID').reduce((sum, fee) => sum + fee.amount, 0);
-    const pendingAmount = fees.filter((fee) => fee.status !== 'PAID').reduce((sum, fee) => sum + fee.amount, 0);
+    const totalCollected = fees.filter((fee: { status: string }) => fee.status === 'PAID').reduce((sum: number, fee: { amount: number }) => sum + fee.amount, 0);
+    const pendingAmount = fees.filter((fee: { status: string }) => fee.status !== 'PAID').reduce((sum: number, fee: { amount: number }) => sum + fee.amount, 0);
 
     return NextResponse.json({
       success: true,
